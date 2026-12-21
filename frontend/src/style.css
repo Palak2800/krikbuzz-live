@@ -1,0 +1,11 @@
+body { margin: 0; background: #eff4f8; color: #112744; font: 16px system-ui }
+main { max-width: 530px; margin: 8vh auto; padding: 16px }
+header { font-size: 25px; font-weight: 900; margin-bottom: 22px }
+em { color: #00785d }
+section { background: linear-gradient(120deg,#102441,#144c59); color:white; padding: 28px; border-radius: 22px }
+small { color: #79ffcd; font-weight: bold; letter-spacing: 2px }
+h1 { margin: 12px 0 36px }
+p, span { color: #c4d8eb; margin: 0 }
+strong { display: inline-block; font-size: clamp(42px,11vw,72px); margin-right: 16px }
+footer { margin-top: 24px; border-top: 1px solid #ffffff30; padding-top: 18px }
+b { display: inline-block; background: #79ffcd; color: #102441; padding: 6px 12px; border-radius: 12px; margin-left: 8px }
