@@ -31,11 +31,14 @@ function App() {
     <header>Krikbuzz <em>Live</em></header>
     <section>
       <small>{offline ? 'Reconnecting…' : score ? '● LIVE DEMO' : 'Connecting…'}</small>
-      <h1>India vs Australia</h1>
+      <h1>{score ? score.battingTeam + ' vs ' + score.bowlingTeam : 'Krikbuzz Demo'}</h1>
       {score && <>
-        <p>India batting</p>
+        <p>Innings {score.innings} · {score.battingTeam} batting</p>
         <strong>{score.runs}/{score.wickets}</strong>
         <span>{score.overs} overs</span>
+        <p>Run rate {score.runRate.toFixed(2)}
+          {score.target != null && ' · Target ' + score.target}
+        </p>
         <footer>Last ball <b>{score.lastBall}</b></footer>
       </>}
     </section>

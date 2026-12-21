@@ -9,12 +9,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
+import com.krikbuzz.scheduler.MatchScheduler;
+import com.krikbuzz.repository.BallRepository;
+import com.krikbuzz.repository.MatchRepository;
+import com.krikbuzz.entity.MatchStatus;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RestController;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -29,19 +32,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc
 @Transactional
-@Import(AuthIntegrationTest.AccessProbe.class)
 class AuthIntegrationTest {
-    private static final String SIMULATE = "/api/matches/access-test/simulate";
+    private static final String SIMULATE = "/api/matches/demo/simulate";
     private static final String SIGNUP = """
             {"name":"Fan","email":"Fan@example.test","password":"FanPass123","role":"ADMIN"}
             """;
 
-    // Exercise the security rule without generating a delivery.
-    @RestController
-    static class AccessProbe {
-        @PostMapping(SIMULATE)
-        public String simulate() { return "allowed"; }
-    }
+    @MockitoBean MatchScheduler scheduler;
+    @Autowired BallRepository balls;
+    @Autowired MatchRepository matches;
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
@@ -95,6 +94,7 @@ class AuthIntegrationTest {
                 """, 200), "FAN");
         mvc.perform(post(SIMULATE).header("Authorization", "Bearer " + fan))
                 .andExpect(status().isForbidden());
+        assertEquals(0, balls.count());
     }
 
     @Test
@@ -108,6 +108,23 @@ class AuthIntegrationTest {
                 {"email":"admin@example.test","password":"TestOnlyAdmin123"}
                 """, 200), "ADMIN");
         mvc.perform(post(SIMULATE).header("Authorization", "Bearer " + adminToken))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.type").value("ball"))
+                .andExpect(jsonPath("$.seq").value(1))
+                .andExpect(jsonPath("$.matchId").value("demo"));
+        assertEquals(1, balls.count());
+        assertEquals(1, matches.findById("demo").orElseThrow().getLastSeq());
+    }
+
+    @Test
+    void adminCannotSimulateMissingOrFinishedMatch() throws Exception {
+        String bearer = "Bearer " + token(request("login", """
+                {"email":"admin@example.test","password":"TestOnlyAdmin123"}
+                """, 200), "ADMIN");
+        mvc.perform(post("/api/matches/missing/simulate").header("Authorization", bearer))
+                .andExpect(status().isNotFound());
+        matches.findById("demo").orElseThrow().setStatus(MatchStatus.COMPLETED);
+        mvc.perform(post(SIMULATE).header("Authorization", bearer)).andExpect(status().isConflict());
+        assertEquals(0, balls.count());
     }
 }
